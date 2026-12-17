@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>勉強記録</title>
+  <meta name="theme-color" content="#f6f7fb">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="勉強記録">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ログイン -->
+  <section id="login" class="login" hidden>
+    <div class="login-card">
+      <img src="icons/icon-192.png" alt="" class="login-icon">
+      <h1>勉強記録</h1>
+      <p class="muted">LINEのアカウントでログインします</p>
+      <button class="btn btn-primary btn-block" id="btn-line-login">LINEでログイン</button>
+      <div class="divider"><span>または</span></div>
+      <form id="pair-form" class="pair-form">
+        <label for="pair-code" class="label">連携コード（6桁）</label>
+        <input id="pair-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+        <button class="btn btn-ghost btn-block" type="submit">コードでログイン</button>
+        <p class="hint">LINEのボットに「アプリ」と送ると、コードが届きます。</p>
+      </form>
+      <p class="error" id="login-error" hidden></p>
+    </div>
+  </section>
+
+  <!-- 読み込み中 -->
+  <div id="boot" class="boot"><div class="spinner"></div></div>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="topbar-title">勉強記録</div>
+      <div class="topbar-right">
+        <span class="sync-badge" id="sync-badge" hidden></span>
+        <button class="icon-btn" id="btn-settings" aria-label="設定">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ホーム -->
+      <section id="view-home" class="view">
+        <div class="section-head">
+          <h2>属性</h2>
+        </div>
+        <div class="chips" id="attr-chips"></div>
+
+        <!-- タイマー -->
+        <div class="card timer-card" id="timer-card">
+          <button class="material-pick" id="btn-pick-material">
+            <span class="dot" id="pick-dot"></span>
+            <span class="material-pick-name" id="pick-name">教材を選ぶ</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="timer-display" id="timer-display">0:00:00</div>
+          <div class="timer-actions" id="timer-actions"></div>
+          <button class="link-btn" id="btn-manual">＋ 手入力で記録する</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat stat-indigo"><div class="stat-label">累計</div><div class="stat-value" id="stat-total">0m</div></div>
+          <div class="stat stat-green"><div class="stat-label">今週</div><div class="stat-value" id="stat-week">0m</div></div>
+          <div class="stat stat-amber"><div class="stat-label">今日</div><div class="stat-value" id="stat-today">0m</div></div>
+          <div class="stat stat-purple"><div class="stat-label">記録回数</div><div class="stat-value" id="stat-count">0<small>回</small></div></div>
+        </div>
+
+        <div class="section-head">
+          <h2>参考書別の進捗</h2>
+          <button class="link-btn" id="btn-add-material">＋ 教材を追加</button>
+        </div>
+        <div class="material-list" id="material-list"></div>
+        <button class="link-btn muted-link" id="btn-toggle-archived" hidden></button>
+      </section>
+
+      <!-- 履歴 -->
+      <section id="view-history" class="view" hidden>
+        <div class="section-head"><h2>直近7日</h2><span class="muted" id="week-sum"></span></div>
+        <div class="card bars" id="bars"></div>
+        <div class="section-head"><h2>記録</h2></div>
+        <div id="history-list"></div>
+        <button class="btn btn-ghost btn-block" id="btn-more-history" hidden>もっと見る</button>
+      </section>
+    </main>
+
+    <nav class="tabbar">
+      <button class="tab active" data-view="home">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+        <span>記録</span>
+      </button>
+      <button class="tab" data-view="history">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        <span>履歴</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 集中画面（タイマー作動中） -->
+  <section id="focus" class="focus" hidden>
+    <button class="focus-close" id="btn-focus-close" aria-label="閉じる">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="focus-body">
+      <div class="focus-material"><span class="dot" id="focus-dot"></span><span id="focus-name"></span></div>
+      <div class="focus-time" id="focus-time">0:00:00</div>
+      <div class="focus-state" id="focus-state">集中しよう</div>
+    </div>
+    <div class="focus-actions" id="focus-actions"></div>
+  </section>
+
+  <!-- 記録シート（手入力・タイマー終了） -->
+  <dialog id="sheet-record" class="sheet">
+    <form method="dialog" id="record-form">
+      <div class="sheet-handle"></div>
+      <h3 id="record-title">記録する</h3>
+      <label class="label" for="rec-material">教材</label>
+      <select id="rec-material"></select>
+      <div class="row">
+        <div class="col">
+          <label class="label" for="rec-date">日付</label>
+          <input type="date" id="rec-date" required>
+        </div>
+        <div class="col col-dur">
+          <label class="label">勉強時間</label>
+          <div class="duration">
+            <input type="number" id="rec-h" min="0" max="23" inputmode="numeric" placeholder="0"><span>時間</span>
+            <input type="number" id="rec-m" min="0" max="59" inputmode="numeric" placeholder="0"><span>分</span>
+          </div>
+        </div>
+      </div>
+      <div id="rec-page-wrap">
+        <label class="label" for="rec-page">どのページまで進んだ？<span class="optional">任意</span></label>
+        <div class="page-input"><span>p.</span><input type="number" id="rec-page" min="0" inputmode="numeric"><span class="muted" id="rec-page-total"></span></div>
+      </div>
+      <label class="label" for="rec-memo">メモ<span class="optional">任意</span></label>
+      <input id="rec-memo" maxlength="200" placeholder="例：教育法規 第3章">
+      <p class="error" id="rec-error" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" id="rec-cancel">戻る</button>
+        <button type="submit" class="btn btn-primary" id="rec-save">保存</button>
+      </div>
+      <button type="button" class="link-btn danger-link" id="rec-discard" hidden>このタイマーを破棄する</button>
+    </form>
+  </dialog>
+
+  <!-- 教材の選択 -->
+  <dialog id="sheet-picker" class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>教材を選ぶ</h3>
+    <div id="picker-list" class="picker-list"></div>
+    <div class="sheet-actions"><button type="button" class="btn btn-ghost btn-block" id="picker-close">閉じる</button></div>
+  </dialog>
+
+  <!-- 教材の編集 -->
+  <dialog id="sheet-material" class="sheet">
+    <form method="dialog" id="material-form">
+      <div class="sheet-handle"></div>
+      <h3 id="material-title">教材を追加</h3>
+      <label class="label" for="mat-name">教材名</label>
+      <input id="mat-name" maxlength="60" required placeholder="例：スッテプアップ問題集">
+      <label class="label" for="mat-subject">分野・科目</label>
+      <input id="mat-subject" maxlength="40" list="subject-options" placeholder="例：養護／筆記（教職教養）">
+      <datalist id="subject-options"></datalist>
+      <div class="row">
+        <div class="col">
+          <label class="label" for="mat-current">いまのページ</label>
+          <input type="number" id="mat-current" min="0" inputmode="numeric" placeholder="0">
+        </div>
+        <div class="col">
+          <label class="label" for="mat-total">全ページ数</label>
+          <input type="number" id="mat-total" min="0" inputmode="numeric" placeholder="未設定">
+        </div>
+      </div>
+      <label class="label" for="mat-target">目標日<span class="optional">任意</span></label>
+      <input type="date" id="mat-target">
+      <label class="label" for="mat-memo">メモ<span class="optional">任意</span></label>
+      <input id="mat-memo" maxlength="200" placeholder="例：10月までに1周">
+      <label class="switch-row" id="mat-archived-row"><input type="checkbox" id="mat-archived"> 使い終わった（一覧に表示しない）</label>
+      <p class="error" id="mat-error" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" id="mat-cancel">キャンセル</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 設定 -->
+  <dialog id="sheet-settings" class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>設定</h3>
+    <label class="label">属性（受験先・校種など）</label>
+    <div class="chips editable" id="attr-edit"></div>
+    <form id="attr-form" class="inline-form">
+      <input id="attr-input" maxlength="20" placeholder="例：広島県">
+      <button class="btn btn-ghost" type="submit">追加</button>
+    </form>
+    <div class="settings-row" id="pending-row" hidden>
+      <span id="pending-text"></span>
+      <button class="btn btn-ghost btn-sm" id="btn-resend">再送する</button>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-ghost" id="btn-logout">ログアウト</button>
+      <button type="button" class="btn btn-primary" id="settings-close">閉じる</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
