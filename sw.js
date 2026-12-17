@@ -1,6 +1,6 @@
 // 画面のファイルを端末に保存して、電波がなくても開けるようにする
 // ファイルを更新したら VERSION を変えること（古い保存分が入れ替わる）
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'study-record-' + VERSION;
 const ASSETS = [
   './',

@@ -653,6 +653,7 @@
     $('mat-memo').value = m ? m.memo : '';
     $('mat-archived').checked = !!(m && m.archived);
     $('mat-archived-row').hidden = !m;
+    $('mat-delete').hidden = !m;
     $('mat-error').hidden = true;
     const subjects = [...new Set((data.materials || []).map((x) => x.subject).filter(Boolean))];
     $('subject-options').innerHTML = subjects.map((s) => '<option value="' + esc(s) + '">').join('');
@@ -660,6 +661,23 @@
   }
   $('btn-add-material').addEventListener('click', () => openMaterial(null));
   $('mat-cancel').addEventListener('click', () => $('sheet-material').close());
+  $('mat-delete').addEventListener('click', async () => {
+    if (!editingId) return;
+    const m = materialById(editingId);
+    const n = allRecords().filter((r) => r.materialId === editingId).length;
+    const msg = n
+      ? '「' + m.name + '」には ' + n + ' 件の記録があります。\n削除すると、その記録は「教材なし」として残ります。\n\n記録を教材ごとに残したい場合は「使い終わった」にチェックするのがおすすめです。削除しますか？'
+      : '「' + m.name + '」を削除しますか？';
+    if (!confirm(msg)) return;
+    try {
+      await api('deleteMaterial', { id: editingId });
+      if (store.get(LS.lastMaterial, '') === editingId) store.del(LS.lastMaterial);
+      $('sheet-material').close();
+      toast('削除しました');
+    } catch (e) {
+      if (e.message !== 'unauthorized') { $('mat-error').textContent = '削除できませんでした'; $('mat-error').hidden = false; }
+    }
+  });
   $('btn-toggle-archived').addEventListener('click', () => { showArchived = !showArchived; renderMaterials(); });
 
   $('material-form').addEventListener('submit', async (ev) => {
